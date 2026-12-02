@@ -11,24 +11,27 @@ const Store = (() => {
     cards: [],
     settings: { ...DEFAULT_SETTINGS },
     lastBackup: 0,
+    stats: { date: '', count: 0 }, // 今日复习次数
     savedAt: 0,
     schema: SCHEMA,
   };
   const status = { idb: false, ls: false, persisted: null, lastError: '' };
   let db = null;
 
-  const POS_KEYS = [['noun', /名词/], ['verb', /动词/], ['adjective', /形容词/], ['adverb', /副词/]];
-  const POS_GUESS = [['noun', /名词|navneord|substantiv|noun/i], ['verb', /动词|udsagnsord|verb/i], ['adjective', /形容词|tillægsord|adjektiv|adjective/i], ['adverb', /副词|biord|adverb/i]];
+  /* 词性：key → 中文。筛选栏、生成结果、旧数据都用这一套 */
+  const POS_ZH = { noun: '名词', verb: '动词', adjective: '形容词', adverb: '副词', pronoun: '代词', preposition: '介词', conjunction: '连词', interjection: '感叹词', numeral: '数词', other: '其他' };
+  const POS_ORDER = Object.keys(POS_ZH);
+  const POS_GUESS = [
+    ['noun', /名词|navneord|substantiv|noun/i], ['verb', /动词|udsagnsord|verb/i], ['adjective', /形容词|tillægsord|adjektiv|adjective/i],
+    ['adverb', /副词|biord|adverb/i], ['pronoun', /代词|pronomen|pronoun/i], ['preposition', /介词|præposition|preposition/i],
+    ['conjunction', /连词|konjunktion|conjunction/i], ['interjection', /感叹|interjektion|interjection/i], ['numeral', /数词|talord|numeral/i],
+  ];
   const guessPosKey = pos => (POS_GUESS.find(([, re]) => re.test(pos || '')) || ['other'])[0];
 
   /* ---- 语法术语统一成中文（模型有时会写成丹麦语 Førnutid / 英语 perfect 等） ---- */
-  const POS_ZH = { noun: '名词', verb: '动词', adjective: '形容词', adverb: '副词' };
-  const POS_OTHER = [[/pronomen|pronoun|代词/i, '代词'], [/præposition|preposition|介词/i, '介词'], [/konjunktion|conjunction|连词/i, '连词'],
-    [/interjektion|interjection|感叹/i, '感叹词'], [/talord|numeral|number|数词/i, '数词']];
   function canonPos(pos, posKey) {
-    if (POS_ZH[posKey]) return POS_ZH[posKey];
-    const hit = POS_OTHER.find(([re]) => re.test(pos || ''));
-    return hit ? hit[1] : (/[\u4e00-\u9fa5]/.test(pos || '') ? pos : '其他');
+    const k = POS_ZH[posKey] && posKey !== 'other' ? posKey : guessPosKey(pos);
+    return k !== 'other' ? POS_ZH[k] : (/[\u4e00-\u9fa5]/.test(pos || '') ? pos : '其他');
   }
   function canonForm(label, posKey) {
     const l = String(label || '').toLowerCase();
@@ -61,7 +64,7 @@ const Store = (() => {
     if (!c.gender || c.gender === 'null') c.gender = null;
     c.posKey = c.posKey || guessPosKey(c.pos);
     // 复习进度：每个方向（fw 丹→中，rv 中→丹）各自独立。旧版卡片的进度归入 fw
-    const blank = () => ({ ease: 2.5, interval: 0, reps: 0, due: 0, last: 0, new: true });
+    const blank = () => ({ ease: 2.5, interval: 0, reps: 0, due: 0, last: 0, streak: 0, new: true });
     if (!c.srs) {
       c.srs = {
         fw: { ease: c.ease || 2.5, interval: c.interval || 0, reps: c.reps || 0, due: c.due || 0, last: 0, new: c.new === undefined ? !(c.reps > 0) : !!c.new },
@@ -70,6 +73,7 @@ const Store = (() => {
     }
     c.srs.fw = Object.assign(blank(), c.srs.fw); c.srs.rv = Object.assign(blank(), c.srs.rv);
     delete c.ease; delete c.interval; delete c.reps; delete c.due; delete c.new;
+    c.known = !!c.known; // 这个词是否已算“掌握”（见 review.js 的进度规则）
     c.added = c.added || Date.now();
     return c;
   }
@@ -151,7 +155,13 @@ const Store = (() => {
     for (const v of vs) if (v.includes(q) || (s && v.includes(s))) return 1;
     return (c.meaning_zh + ' ' + c.meaning_en).toLowerCase().includes(q) ? 2 : -1;
   }
+  const todayStr = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+  const todayCount = () => (state.stats?.date === todayStr() ? state.stats.count : 0);
+  function bumpToday(n = 1) {
+    if (state.stats?.date !== todayStr()) state.stats = { date: todayStr(), count: 0 };
+    state.stats.count += n;
+  }
   const findByLemma = l => state.cards.find(c => c.lemma.toLowerCase() === String(l).toLowerCase());
 
-  return { state, status, DEFAULT_SETTINGS, load, save, normalize, findByLemma, findByForm, rank, strip, guessPosKey, canonPos, canonForm };
+  return { state, status, DEFAULT_SETTINGS, load, save, normalize, findByLemma, findByForm, rank, strip, guessPosKey, canonPos, canonForm, POS_ZH, POS_ORDER, todayCount, bumpToday };
 })();

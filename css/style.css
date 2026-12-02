@@ -9,6 +9,8 @@
 }
 *{box-sizing:border-box}
 html,body{margin:0}
+html{overflow-x:hidden;overscroll-behavior-x:none}
+body{overscroll-behavior-x:none;touch-action:pan-y} /* 只允许上下滚动，页面不能左右拖动 */
 body{background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,"PingFang SC","Segoe UI",sans-serif;
   padding:env(safe-area-inset-top) 0 calc(76px + env(safe-area-inset-bottom))}
 main{max-width:560px;margin:0 auto;padding:16px}
@@ -118,3 +120,39 @@ details{scroll-margin-top:4px}
 .foldrow{display:flex;justify-content:flex-end;margin-top:18px}
 
 .say.on{background:var(--red);border-color:var(--red);color:#fff}
+
+/* 复习：进度条 + 居中卡片 + 滑动 */
+#t-rev{touch-action:pan-y}
+.segbar{display:flex;height:6px;border-radius:3px;overflow:hidden;background:var(--soft);gap:2px}
+.segbar i{display:block;min-width:0}
+.segbar .fam,.dot.fam{background:var(--ok)}
+.segbar .learn,.dot.learn{background:var(--sea)}
+.segbar .fresh,.dot.fresh{background:var(--line)}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin:6px 0 0}
+.legend .today{margin-left:auto;color:var(--ink)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
+.stage{min-height:calc(100vh - 190px);min-height:calc(100dvh - 190px);display:flex;flex-direction:column}
+.dirtag{text-align:center;font-size:13px;color:var(--mute);margin:18px 0 0}
+.rcard{position:relative;margin:auto 0;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:30px 18px;
+  user-select:none;-webkit-user-select:none;animation:pop .18s ease-out}
+.rcard.open{padding:28px 20px;margin:12px 0 auto}
+.rfront{text-align:center}
+.rfront .word{font-size:30px}
+.rfront .word.zh{font-size:22px}
+.rcard.open .rfront .word{font-size:24px}
+.rcard.open .rfront .word.zh{font-size:20px}
+.rback .word{font-size:24px;margin:0}
+.rcard .forms{font-size:14px}
+.rcard .ex{font-size:15px}
+.rback{text-align:left}
+.rcard.know{border-color:var(--ok)}
+.rcard.dont{border-color:var(--red)}
+.stamp{position:absolute;top:14px;font-weight:700;font-size:15px;opacity:0;border:2px solid;border-radius:8px;padding:0 8px;pointer-events:none}
+.stamp.r{right:14px;color:var(--ok)}
+.stamp.l{left:14px;color:var(--red)}
+.rhint{text-align:center;color:var(--mute);font-size:14px;margin:0 0 18px}
+.swipebar{position:sticky;top:0;z-index:3;display:flex;justify-content:space-between;background:var(--bg);padding:8px 0 6px;margin:0 -2px}
+.swipebar button{border:0;background:none;font-size:14px;padding:4px 6px}
+.swipebar button[data-k="0"]{color:var(--red)}
+.swipebar button[data-k="1"]{color:var(--ok)}
+@keyframes pop{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}

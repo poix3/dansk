@@ -13,13 +13,16 @@ const LibraryView = (() => {
 
   function render() {
     const S = Store.state, q = $('#q').value.trim().toLowerCase();
+    if (filter !== 'all' && filter !== 'warn' && !S.cards.some(c => c.posKey === filter)) filter = 'all';
+    if (filter === 'warn' && !S.cards.some(c => c.warnings.length)) filter = 'all';
     const rk = new Map(S.cards.map(c => [c, q ? Store.rank(c, q) : 0]));
     const cs = S.cards
       .filter(c => rk.get(c) >= 0)
       .filter(c => filter === 'all' || (filter === 'warn' ? c.warnings.length : c.posKey === filter))
       .sort((a, b) => rk.get(a) - rk.get(b) || b.added - a.added); // 精确命中的排前面
     const nWarn = S.cards.filter(c => c.warnings.length).length;
-    $('#filters').innerHTML = [['all', `全部 ${S.cards.length}`], ['noun', '名词'], ['verb', '动词'], ['adjective', '形容词'], ['warn', `待核对${nWarn ? ' ' + nWarn : ''}`]]
+    const present = Store.POS_ORDER.filter(k => S.cards.some(c => c.posKey === k)); // 只列出词库里实际有的词性
+    $('#filters').innerHTML = [['all', `全部 ${S.cards.length}`], ...present.map(k => [k, Store.POS_ZH[k]]), ...(nWarn ? [['warn', `待核对 ${nWarn}`]] : [])]
       .map(([k, t]) => `<button data-f="${k}" class="${k === filter ? 'on' : ''}">${t}</button>`).join('');
     $('#list').innerHTML = cs.length ? cs.map(c => `<details data-id="${c.id}"><summary>${esc(c.lemma)} ${viaTag(c, q)}${c.warnings.length ? '<span class="tag warn">待核对</span>' : ''}<span class="mute">${esc(c.meaning_zh)}</span></summary>
       <p class="word sm">${esc(c.lemma)}${TTS.btn(c.lemma)}<span class="ipa">${esc(c.ipa || '')}</span></p>${CardView.back(c)}
